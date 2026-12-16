@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Siswa Informatika IX — MTsN 12 Pesisir Selatan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f0f9ff; color: #0f172a; }
+    </style>
+    <script>
+        function fillDemoStudent() {
+            var kelasEl = document.getElementById('login-kelas');
+            var nisnEl = document.getElementById('login-nisn');
+            var namaEl = document.getElementById('login-nama');
+            if (kelasEl) kelasEl.value = '9.1';
+            if (nisnEl) nisnEl.value = '0123456701';
+            if (namaEl) namaEl.value = 'Farhan Alfarizi';
+            if (typeof window.showStudentToast === 'function') {
+                window.showStudentToast('Akun contoh siswa berhasil diisi. Silakan klik Masuk!', 'info');
+            }
+        }
+        window.fillDemoStudent = fillDemoStudent;
+    </script>
+</head>
+<body class="min-h-screen flex flex-col bg-sky-50/90 text-slate-800 antialiased">
+
+    <!-- Toast -->
+    <div id="toast-box" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <!-- ==================== HALAMAN LOGIN SISWA ==================== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white rounded-3xl border border-sky-200 shadow-lg p-6 sm:p-8 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+                    M12
+                </div>
+                <span class="inline-block px-3 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">
+                    MTsN 12 Pesisir Selatan • TP 2026/2027
+                </span>
+                <h1 class="text-xl font-extrabold text-slate-900">Portal Belajar & UH Siswa</h1>
+                <p class="text-xs text-slate-500">Mata Pelajaran: <strong>Informatika Kelas IX</strong> (Semester 1 & 2)<br>Guru Pengampu: <strong>Dimas Bagas Kara, S.Pd.</strong></p>
+            </div>
+
+            <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Kelas *</label>
+                    <select id="login-kelas" required class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50 text-xs font-bold text-sky-950 outline-none focus:ring-2 focus:ring-sky-400">
+                        <option value="9.1">Kelas 9.1</option>
+                        <option value="9.2">Kelas 9.2</option>
+                        <option value="9.3">Kelas 9.3</option>
+                        <option value="9.4">Kelas 9.4</option>
+                        <option value="9.5">Kelas 9.5</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">NISN *</label>
+                    <input type="text" id="login-nisn" required placeholder="Masukkan 10 digit NISN..." class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-xs font-mono font-bold outline-none focus:ring-2 focus:ring-sky-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Siswa *</label>
+                    <input type="text" id="login-nama" required placeholder="Masukkan nama lengkap sesuai absen..." class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-sky-400">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Masuk ke Ruang Belajar</span>
+                </button>
+                <button type="button" onclick="openStudentQrLoginModal()" class="w-full py-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 text-cyan-900 font-bold text-xs transition flex items-center justify-center gap-2">
+                    <i data-lucide="qr-code" class="w-4 h-4 text-cyan-700"></i>
+                    <span>Login Cepat dengan Scan Kartu QR</span>
+                </button>
+            </form>
+
+            <div class="pt-3 border-t border-sky-100 text-center">
+                <button type="button" id="btn-demo-student" onclick="window.fillDemoStudent()" class="text-[11px] font-bold text-sky-600 hover:underline">
+                    Gunakan Akun Contoh Siswa (Farhan Alfarizi — Kelas 9.1)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HALAMAN UTAMA PORTAL SISWA ==================== -->
+    <div id="app-screen" class="hidden flex-1 flex flex-col">
+        <!-- Top Navbar -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-sky-200 px-4 sm:px-6 py-3">
+            <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center font-extrabold text-xs">
+                        M12
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-sm text-slate-900 leading-tight">Informatika Kelas IX</h1>
+                        <p id="header-student-info" class="text-[11px] text-sky-700 font-semibold">Siswa • Kelas 9.1</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="student-semester-select" onchange="switchStudentSemester(this.value)" class="px-3 py-1.5 rounded-xl border border-sky-300 bg-sky-50 text-sky-950 text-xs font-extrabold outline-none focus:ring-2 focus:ring-sky-400">
+                        <option value="S1">Semester 1 (Ganjil)</option>
+                        <option value="S2">Semester 2 (Genap)</option>
+                    </select>
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold">
+                        <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                        SIM-GURU 2026/2027
+                    </span>
+                    <button onclick="logoutStudent()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition flex items-center gap-1">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tab Navigasi Siswa -->
+        <div class="bg-sky-100/70 border-b border-sky-200 px-4">
+            <div class="max-w-5xl mx-auto flex gap-2 py-2.5 overflow-x-auto">
+                <button onclick="switchStudentTab('bahan')" id="stab-bahan" class="s-nav-btn px-4 py-2 rounded-xl text-xs font-bold bg-sky-500 text-white shadow-2xs flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="presentation" class="w-4 h-4"></i>
+                    <span>1. Materi Pembelajaran</span>
+                </button>
+                <button onclick="switchStudentTab('materi')" id="stab-materi" class="s-nav-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-sky-900 hover:bg-sky-50 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="book-open" class="w-4 h-4 text-sky-600"></i>
+                    <span>2. Ringkasan Materi Pembelajaran</span>
+                </button>
+                <button onclick="switchStudentTab('uh')" id="stab-uh" class="s-nav-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-sky-900 hover:bg-sky-50 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="file-check-2" class="w-4 h-4 text-sky-600"></i>
+                    <span>3. Ulangan Harian (UH & TKA)</span>
+                </button>
+                <button onclick="switchStudentTab('rekap')" id="stab-rekap" class="s-nav-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-sky-900 hover:bg-sky-50 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="award" class="w-4 h-4 text-sky-600"></i>
+                    <span>4. Rekap Nilai & Kirim ke Guru</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Konten Utama -->
+        <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+            <!-- LAYAR SEMESTER TERKUNCI OLEH GURU -->
+            <section id="view-semester-locked" class="hidden bg-white rounded-3xl border border-amber-300 p-8 text-center space-y-4 shadow-xs">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                    <i data-lucide="lock" class="w-8 h-8"></i>
+                </div>
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">Akses Semester Terkunci</span>
+                <h2 id="locked-sem-heading" class="text-xl font-extrabold text-slate-900">Semester 2 (Genap) Belum Dibuka oleh Guru</h2>
+                <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+                    Seluruh materi pembelajaran, ringkasan, buku catatan, dan Ulangan Harian untuk semester ini masih dikunci oleh <strong>Pak Dimas</strong>. Silakan pilih semester yang sudah dibuka melalui menu di pojok kanan atas.
+                </p>
+            </section>
+
+            <!-- TAB 1: MATERI PEMBELAJARAN DARI GURU -->
+            <section id="view-bahan" class="space-y-5">
+                <div class="bg-gradient-to-r from-sky-600 via-sky-500 to-cyan-500 rounded-2xl p-5 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span id="bahan-sem-badge" class="px-2.5 py-0.5 rounded-full bg-white/25 text-[11px] font-bold">Bahan Ajar Resmi Guru • Kelas IX TP 2026/2027</span>
+                        <h2 class="text-lg sm:text-xl font-extrabold mt-1">Materi Pembelajaran Per Pertemuan</h2>
+                        <p class="text-xs text-sky-50 mt-0.5">Baca dan pelajari materi pembelajaran serta lampiran yang diunggah oleh <strong>Pak Dimas</strong> sesuai pertemuan yang telah dibuka.</p>
+                    </div>
+                    <div class="bg-white/20 backdrop-blur-xs rounded-xl px-4 py-2.5 text-center shrink-0">
+                        <span class="block text-[10px] font-bold uppercase text-sky-100">Pertemuan Dibuka</span>
+                        <span id="live-unlocked-count" class="text-2xl font-extrabold">1 / 16</span>
+                    </div>
+                </div>
+
+                <!-- Daftar Materi Pembelajaran dari Guru -->
+                <div id="bahan-ajar-container" class="space-y-4"></div>
+            </section>
+
+            <!-- TAB 2: RINGKASAN MATERI PEMBELAJARAN & BUKU CATATAN DIGITAL -->
+            <section id="view-materi" class="hidden space-y-5">
+                <div class="bg-gradient-to-r from-sky-500 to-cyan-500 rounded-2xl p-5 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span id="materi-sem-badge" class="px-2.5 py-0.5 rounded-full bg-white/25 text-[11px] font-bold">Acuan: BSKAP No. 032/H/KR/2024 & Erlangga</span>
+                        <h2 class="text-lg sm:text-xl font-extrabold mt-1">Ringkasan Materi Pembelajaran & Catatan Siswa</h2>
+                        <p class="text-xs text-sky-50 mt-0.5">Pahami poin ringkasan setiap pertemuan lalu tulis catatan rangkumanmu sendiri untuk mendapatkan nilai catatan.</p>
+                    </div>
+                    <div class="bg-white/20 backdrop-blur-xs rounded-xl px-4 py-2.5 text-center shrink-0">
+                        <span class="block text-[10px] font-bold uppercase text-sky-100">Skor Catatan Kamu</span>
+                        <span id="live-catatan-score" class="text-2xl font-extrabold">0</span>
+                    </div>
+                </div>
+
+                <!-- Pilihan Pertemuan -->
+                <div id="tp-cards-container" class="space-y-4"></div>
+            </section>
+
+            <!-- TAB 3: ULANGAN HARIAN (UH) -->
+            <section id="view-uh" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl border border-sky-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 id="uh-sem-title" class="text-lg font-extrabold text-slate-900">Ulangan Harian (UH) & Latihan TKA</h2>
+                        <p class="text-xs text-slate-500">Paket UH yang masih terkunci hanya dapat dibuka oleh guru saat jadwal ulangan tiba.</p>
+                    </div>
+                    <div id="uh-package-buttons" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div id="exam-container" class="bg-white rounded-2xl border border-sky-200 p-5 sm:p-6 space-y-5"></div>
+            </section>
+
+            <!-- TAB 4: REKAP NILAI & KIRIM KE SIM-GURU -->
+            <section id="view-rekap" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl border border-sky-200 p-5 sm:p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sky-100 pb-4">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Kartu Rekap Nilai Siswa</h2>
+                            <p class="text-xs text-slate-500">Nilai otomatis tersinkron ke <strong>SIM-GURU</strong> atau dapat diunduh sebagai file Excel untuk dikirim ke guru.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="syncToSimGuruBridge(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-2">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                <span>Sinkron ke SIM-GURU</span>
+                            </button>
+                            <button onclick="exportStudentRecordExcel()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-xs transition flex items-center gap-2">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Unduh Rekap Excel (.XLSX)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="text-xs font-bold uppercase text-slate-700">Ringkasan Catatan Siswa Tersimpan</h3>
+                        <div id="rec-notes-summary" class="space-y-2"></div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Modal Scan Kartu QR Login Siswa -->
+    <div id="student-qr-login-modal" class="fixed inset-0 bg-sky-950/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-sky-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[10px] font-extrabold uppercase">Login Kartu QR</span>
+                    <h3 class="text-base font-extrabold text-slate-900 mt-1">Pindai Kartu QR Pelajar</h3>
+                </div>
+                <button type="button" onclick="closeStudentQrLoginModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="student-qr-reader" class="w-full rounded-2xl overflow-hidden border-2 border-sky-300 bg-slate-900 min-h-56"></div>
+            <p id="student-qr-status" class="text-[11px] text-center text-slate-500">Arahkan Kartu QR Pelajar dari guru ke kamera HP/Laptop untuk masuk otomatis.</p>
+        </div>
+    </div>
+
+    <script>
+        const PERTEMUAN_BY_SEM = {
+            S1: [
+                {
+                    id: 'S1_P1',
+                    pertemuan: 1,
+                    kodeTP: 'INF.9.BK.G1',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Konsep Struktur Data Graph & Pemodelan Rute',
+                    accessCode: 'S1P01GRP',
+                    ringkasan: [
+                        'Graf (Graph) terdiri atas simpul (vertex/node) yang mewakili objek/lokasi dan sisi (edge) yang menghubungkan dua simpul.',
+                        'Graf berarah memiliki arah panah pada sisinya, sedangkan graf tak berarah menghubungkan dua arah secara timbal balik.',
+                        'Graf berbobot menambahkan nilai jarak, waktu, atau biaya pada setiap sisi untuk mencari rute terpendek.'
+                    ],
+                    panduanCatatan: 'Catat pengertian simpul (vertex), sisi (edge), dan perbedaan graf berarah dengan graf berbobot.'
+                },
+                {
+                    id: 'S1_P2',
+                    pertemuan: 2,
+                    kodeTP: 'INF.9.BK.G1',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Konsep Struktur Data Tree (Pohon) & Hierarki',
+                    accessCode: 'S1P02TRE',
+                    ringkasan: [
+                        'Tree (Pohon) adalah struktur data hierarkis yang memiliki satu simpul puncak (root) dan bercabang ke simpul anak (child) tanpa membentuk siklus tertutup.',
+                        'Contoh penerapan struktur Tree dalam kehidupan nyata: struktur folder komputer, bagan organisasi madrasah, dan silsilah keluarga.'
+                    ],
+                    panduanCatatan: 'Tuliskan ciri utama struktur data Tree (root, parent, child, leaf) dan 2 contoh penerapannya.'
+                },
+                {
+                    id: 'S1_P3',
+                    pertemuan: 3,
+                    kodeTP: 'INF.9.BK.G1',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Penelusuran Jalur Terpendek & Optimasi Jadwal',
+                    accessCode: 'S1P03OPT',
+                    ringkasan: [
+                        'Optimasi jalur dilakukan dengan menjumlahkan bobot sisi pada setiap alternatif rute dari titik asal ke titik tujuan lalu memilih total bobot terkecil.',
+                        'Pemodelan graf membantu menghindari kemacetan, menghemat waktu tempuh, dan mengatur penjadwalan kegiatan.'
+                    ],
+                    panduanCatatan: 'Jelaskan langkah menentukan rute terpendek pada graf berbobot.'
+                },
+                {
+                    id: 'S1_P4',
+                    pertemuan: 4,
+                    kodeTP: 'INF.9.BK.G2',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Ekspresi Logika Boolean (AND, OR, NOT) & Tabel Kebenaran',
+                    accessCode: 'S1P04LOG',
+                    ringkasan: [
+                        'Operator AND bernilai TRUE hanya jika seluruh pernyataan bernilai TRUE.',
+                        'Operator OR bernilai TRUE apabila minimal salah satu pernyataan bernilai TRUE.',
+                        'Operator NOT membalikkan nilai kebenaran (TRUE menjadi FALSE dan sebaliknya).'
+                    ],
+                    panduanCatatan: 'Catat tabel kebenaran operator logika AND, OR, dan NOT.'
+                },
+                {
+                    id: 'S1_P5',
+                    pertemuan: 5,
+                    kodeTP: 'INF.9.BK.G2',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Algoritma & Pengenalan Pola dalam Pemecahan Masalah',
+                    accessCode: 'S1P05ALG',
+                    ringkasan: [
+                        'Empat pilar berpikir komputasional: Dekomposisi (memecah masalah besar), Pengenalan Pola, Abstraksi, dan Perancangan Algoritma.',
+                        'Algoritma harus tersusun secara logis, terurut, dan memiliki titik berhenti yang jelas.'
+                    ],
+                    panduanCatatan: 'Tuliskan 4 pilar berpikir komputasional beserta penjelasan singkatnya.'
+                },
+                {
+                    id: 'S1_P6',
+                    pertemuan: 6,
+                    kodeTP: 'INF.9.BK.G2',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Review Berpikir Komputasional & Persiapan UH 1 Ganjil',
+                    accessCode: 'S1P06UH1',
+                    ringkasan: [
+                        'Rangkuman evaluasi TP 1 Semester 1: Pemodelan Graph/Tree, perhitungan jalur terpendek, dan evaluasi ekspresi logika Boolean.',
+                        'Setelah mencatat ringkasan pertemuan 6, kerjakan paket UH TP 1 (Ganjil) pada tab Ulangan Harian.'
+                    ],
+                    panduanCatatan: 'Catat poin kunci materi Graph, Tree, dan Logika Boolean sebelum mengerjakan UH TP 1.'
+                },
+                {
+                    id: 'S1_P7',
+                    pertemuan: 7,
+                    kodeTP: 'INF.9.LD.G1',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Integrasi Konten Aplikasi Perkantoran (Pengolah Kata & Angka)',
+                    accessCode: 'S1P07INT',
+                    ringkasan: [
+                        'Integrasi antar-aplikasi memungkinkan tabel dan grafik dari pengolah angka (Excel/Calc) disisipkan secara dinamis ke pengolah kata (Word/Writer) maupun presentasi.',
+                        'Fitur Paste Link menjaga agar perubahan angka di tabel sumber otomatis memperbarui grafik di dokumen laporan.'
+                    ],
+                    panduanCatatan: 'Jelaskan manfaat fitur Copy-Paste Link saat menyusun laporan yang memuat tabel dan grafik.'
+                },
+                {
+                    id: 'S1_P8',
+                    pertemuan: 8,
+                    kodeTP: 'INF.9.LD.G1',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Mail Merge & Penyajian Laporan Terpadu',
+                    accessCode: 'S1P08MRG',
+                    ringkasan: [
+                        'Mail Merge menggabungkan dokumen utama (Main Document) dengan sumber data tabel (Data Source) untuk mencetak surat undangan atau sertifikat massal secara otomatis.',
+                        'Komponen utama Mail Merge meliputi dokumen template, basis data penerima, dan proses penggabungan (Finish & Merge).'
+                    ],
+                    panduanCatatan: 'Tuliskan kegunaan Mail Merge dan 2 dokumen utama yang dibutuhkan untuk membuatnya.'
+                },
+                {
+                    id: 'S1_P9',
+                    pertemuan: 9,
+                    kodeTP: 'INF.9.LD.G1',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Pengelolaan Konten Digital: Blog & Media Publikasi Web',
+                    accessCode: 'S1P09BLG',
+                    ringkasan: [
+                        'Blog (Web Log) adalah jurnal atau situs web yang memuat tulisan/artikel terurut berdasarkan waktu terbit terbaru (kronologis terbalik).',
+                        'Struktur pengelolaan blog mencakup judul artikel, isi konten, kategori/label, serta moderasi komentar pembaca.'
+                    ],
+                    panduanCatatan: 'Catat pengertian Blog dan etika menulis artikel informatif di internet.'
+                },
+                {
+                    id: 'S1_P10',
+                    pertemuan: 10,
+                    kodeTP: 'INF.9.LD.G1',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Produksi Konten Video Edukasi (Vlog) & Persiapan UH 2 Ganjil',
+                    accessCode: 'S1P10VLG',
+                    ringkasan: [
+                        'Tahapan produksi Vlog edukasi terdiri atas Pra-Produksi (naskah & storyboard), Produksi (perekaman audio-visual), dan Pasca-Produksi (penyuntingan & publikasi).',
+                        'Setelah mencatat ringkasan pertemuan 10, kerjakan paket UH TP 2 (Ganjil) pada tab Ulangan Harian.'
+                    ],
+                    panduanCatatan: 'Tuliskan 3 tahapan utama pembuatan Vlog edukasi dan persiapkan diri untuk UH TP 2.'
+                },
+                {
+                    id: 'S1_P11',
+                    pertemuan: 11,
+                    kodeTP: 'INF.9.LD.G2',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Arsitektur Sistem Komputer & Komponen Perangkat Keras',
+                    accessCode: 'S1P11SIS',
+                    ringkasan: [
+                        'Sistem komputer bekerja melalui siklus IPO: Input (masukan), Process (CPU: ALU & CU), Output (keluaran), dan Storage (penyimpanan).',
+                        'Memori utama terbagi menjadi RAM (sementara/volatile) dan ROM (permanen/non-volatile).'
+                    ],
+                    panduanCatatan: 'Jelaskan siklus kerja komputer (Input-Process-Output) dan perbedaan RAM dengan ROM.'
+                },
+                {
+                    id: 'S1_P12',
+                    pertemuan: 12,
+                    kodeTP: 'INF.9.LD.G2',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Sistem Operasi, Manajemen Memori & Proses',
+                    accessCode: 'S1P12SOP',
+                    ringkasan: [
+                        'Sistem Operasi (Windows, Linux, Android, iOS) bertugas menjembatani perangkat keras dengan aplikasi pengguna.',
+                        'Fungsi utama sistem operasi meliputi manajemen proses (multitasking), manajemen memori, manajemen file, dan antarmuka pengguna.'
+                    ],
+                    panduanCatatan: 'Catat 3 fungsi utama Sistem Operasi pada komputer maupun ponsel pintar.'
+                },
+                {
+                    id: 'S1_P13',
+                    pertemuan: 13,
+                    kodeTP: 'INF.9.LD.G2',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Jaringan Komputer, Topologi & Pengalamatan IP',
+                    accessCode: 'S1P13JAR',
+                    ringkasan: [
+                        'Berdasarkan jangkauan geografis, jaringan terbagi menjadi PAN, LAN (ruang lab/madrasah), MAN, dan WAN (Internet).',
+                        'Setiap perangkat dalam jaringan memiliki alamat unik berupa IP Address untuk saling bertukar paket data.'
+                    ],
+                    panduanCatatan: 'Tuliskan perbedaan LAN, MAN, dan WAN beserta fungsi IP Address.'
+                },
+                {
+                    id: 'S1_P14',
+                    pertemuan: 14,
+                    kodeTP: 'INF.9.LD.G2',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Transmisi Data Internet & Keamanan Jaringan Nirkabel',
+                    accessCode: 'S1P14NET',
+                    ringkasan: [
+                        'Data di internet dikirimkan dalam bentuk paket-paket kecil (packet switching) dan dirangkai kembali di perangkat penerima.',
+                        'Hindari melakukan transaksi sensitif atau login akun penting menggunakan Wi-Fi publik tanpa enkripsi (HTTPS/VPN).'
+                    ],
+                    panduanCatatan: 'Catat cara kerja pengiriman paket data dan bahaya menggunakan Wi-Fi publik terbuka.'
+                },
+                {
+                    id: 'S1_P15',
+                    pertemuan: 15,
+                    kodeTP: 'INF.9.LD.G2',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Evaluasi Sistem Komputer & Jaringan (Persiapan UH 3 Ganjil)',
+                    accessCode: 'S1P15UH3',
+                    ringkasan: [
+                        'Rangkuman evaluasi TP 3 Semester 1: Perangkat keras, Sistem Operasi, jenis jaringan, dan keamanan konektivitas internet.',
+                        'Setelah mencatat ringkasan pertemuan 15, kerjakan paket UH TP 3 (Ganjil) pada tab Ulangan Harian.'
+                    ],
+                    panduanCatatan: 'Tuliskan rangkuman sistem komputer dan jaringan sebelum mengerjakan UH TP 3.'
+                },
+                {
+                    id: 'S1_P16',
+                    pertemuan: 16,
+                    kodeTP: 'INF.9.S1ALL',
+                    elemen: 'BK & LD (Persiapan SAS Ganjil)',
+                    judul: 'Review Komprehensif Semester 1 & Persiapan SAS Ganjil',
+                    accessCode: 'S1P16SAS',
+                    ringkasan: [
+                        'Pemetaan kisi-kisi Sumatif Akhir Semester (SAS) Ganjil mencakup Berpikir Komputasional (Graph, Tree, Logika) dan Literasi Digital (Integrasi Konten, Blog/Vlog, Sistem Komputer & Jaringan).',
+                        'Pastikan seluruh catatan Pertemuan 1–16 dan UH 1–3 Semester 1 sudah lengkap dan tersinkron ke SIM-GURU.'
+                    ],
+                    panduanCatatan: 'Tuliskan target kesiapanmu menghadapi Sumatif Akhir Semester (SAS) Ganjil.'
+                }
+            ],
+            S2: [
+                {
+                    id: 'P1',
+                    pertemuan: 1,
+                    kodeTP: 'INF.9.BK.1',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Pengenalan Pengolahan & Interpretasi Data',
+                    accessCode: 'P01DATA',
+                    ringkasan: [
+                        'Data terstruktur disusun dalam bentuk baris (record) dan kolom (field) pada aplikasi lembar kerja (spreadsheet).',
+                        'Pengurutan (Sorting) menyusun data secara menaik (A–Z / kecil ke besar) atau menurun (Z–A / besar ke kecil).',
+                        'Penyaringan (Filtering) menampilkan baris data tertentu sesuai kriteria tanpa menghapus data aslinya.'
+                    ],
+                    panduanCatatan: 'Catat perbedaan fungsi Sorting dan Filtering beserta contoh penggunaannya pada tabel data.'
+                },
+                {
+                    id: 'P2',
+                    pertemuan: 2,
+                    kodeTP: 'INF.9.BK.1',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Fungsi Logika & Referensi pada Lembar Kerja',
+                    accessCode: 'P02LOGIKA',
+                    ringkasan: [
+                        'Fungsi logika =IF(uji_logika; nilai_benar; nilai_salah) digunakan untuk pengambilan keputusan otomatis (misalnya status Tuntas/Remedial).',
+                        'Fungsi =SUMIF(rentang; kriteria; rentang_jumlah) menjumlahkan nilai berdasarkan syarat tertentu, sedangkan =COUNTIF(rentang; kriteria) menghitung banyaknya data.',
+                        'Fungsi =VLOOKUP(kunci; tabel_referensi; nomor_kolom; FALSE) mengambil data secara vertikal dari tabel acuan.'
+                    ],
+                    panduanCatatan: 'Tuliskan format penulisan rumus IF, COUNTIF, dan VLOOKUP beserta kegunaannya.'
+                },
+                {
+                    id: 'P3',
+                    pertemuan: 3,
+                    kodeTP: 'INF.9.BK.1',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Visualisasi & Interpretasi Grafik Data (Integrasi PLB)',
+                    accessCode: 'P03GRAFIK',
+                    ringkasan: [
+                        'Grafik Batang (Column/Bar) cocok untuk membandingkan jumlah antar kategori; Grafik Garis (Line) untuk melihat tren perubahan waktu; Grafik Lingkaran (Pie) untuk proporsi persentase.',
+                        'Interpretasi data berarti membaca pola kenaikan, penurunan, atau anomali grafik lalu menarik kesimpulan berbasis bukti.'
+                    ],
+                    panduanCatatan: 'Jelaskan jenis-jenis grafik dan cara menarik kesimpulan yang tepat dari sebuah grafik data.'
+                },
+                {
+                    id: 'P4',
+                    pertemuan: 4,
+                    kodeTP: 'INF.9.BK.1',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Review Pengolahan Data & Persiapan UH TP 1',
+                    accessCode: 'P04UHTP1',
+                    ringkasan: [
+                        'Rangkuman evaluasi TP 1: Memastikan pemahaman sintaks rumus logika, pemilihan grafik yang akurat, dan penalaran studi kasus data model TKA.',
+                        'Setelah mencatat ringkasan pertemuan 4, kerjakan paket UH TP 1 pada tab Ulangan Harian.'
+                    ],
+                    panduanCatatan: 'Tuliskan poin penting yang perlu diingat sebelum mengerjakan Ulangan Harian TP 1.'
+                },
+                {
+                    id: 'P5',
+                    pertemuan: 5,
+                    kodeTP: 'INF.9.BK.2',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Konsep Translasi Pemrograman Visual ke Tekstual',
+                    accessCode: 'P05TRANS',
+                    ringkasan: [
+                        'Pemrograman visual (Scratch) menyusun algoritma dengan menyambungkan blok grafis sehingga bebas dari kesalahan pengetikan sintaks.',
+                        'Pemrograman tekstual (Python) menuliskan instruksi berbasis teks yang lebih ringkas, fleksibel, dan digunakan di dunia industri.',
+                        'Translasi program adalah proses menerjemahkan alur logika yang sama dari bentuk blok visual ke kode tekstual.'
+                    ],
+                    panduanCatatan: 'Catat perbedaan pemrograman visual (Scratch) dan tekstual (Python) serta arti translasi program.'
+                },
+                {
+                    id: 'P6',
+                    pertemuan: 6,
+                    kodeTP: 'INF.9.BK.2',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Translasi Variabel, Tipe Data, dan Input/Output',
+                    accessCode: 'P06VARIO',
+                    ringkasan: [
+                        'Blok "set [skor] to [0]" pada Scratch diterjemahkan menjadi "skor = 0" pada Python.',
+                        'Blok "ask [...] and wait" setara dengan fungsi "input(...)" pada Python (gunakan int() atau float() jika berupa angka).',
+                        'Blok "say [...]" setara dengan fungsi "print(...)" untuk menampilkan hasil ke layar.'
+                    ],
+                    panduanCatatan: 'Tuliskan padanan perintah variabel, input, dan output antara Scratch dan Python.'
+                },
+                {
+                    id: 'P7',
+                    pertemuan: 7,
+                    kodeTP: 'INF.9.BK.2',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Translasi Percabangan (if-else) & Perulangan (for/while)',
+                    accessCode: 'P07LOOP',
+                    ringkasan: [
+                        'Blok "if ... then ... else" pada Scratch diterjemahkan menjadi "if kondisi: ... else:" dengan indentasi (spasi menjorok ke dalam) yang wajib konsisten di Python.',
+                        'Blok "repeat (n)" diterjemahkan menjadi "for i in range(n):", sedangkan "repeat until" setara dengan perulangan "while".'
+                    ],
+                    panduanCatatan: 'Catat aturan indentasi pada Python dan padanan blok percabangan serta perulangan.'
+                },
+                {
+                    id: 'P8',
+                    pertemuan: 8,
+                    kodeTP: 'INF.9.BK.2',
+                    elemen: 'Berpikir Komputasional (BK)',
+                    judul: 'Studi Kasus Translasi Algoritma & Persiapan UH TP 2',
+                    accessCode: 'P08UHTP2',
+                    ringkasan: [
+                        'Rangkuman evaluasi TP 2: Menelusuri output program Python sederhana (operator aritmatika +, -, *, /, %, dan perbandingan ==, >, <).',
+                        'Setelah mencatat ringkasan pertemuan 8, kerjakan paket UH TP 2 pada tab Ulangan Harian.'
+                    ],
+                    panduanCatatan: 'Tuliskan contoh penelusuran output kode Python sederhana dan persiapan UH TP 2.'
+                },
+                {
+                    id: 'P9',
+                    pertemuan: 9,
+                    kodeTP: 'INF.9.LD.1',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Konsep Kecerdasan Digital & Kredibilitas Informasi',
+                    accessCode: 'P09DQINF',
+                    ringkasan: [
+                        'Kecerdasan Digital (Digital Intelligence / DQ) mencakup kemampuan teknis, kognitif, dan sosial-emosional dalam menghadapi tantangan era digital.',
+                        'Jejak digital (digital footprint) terbagi menjadi jejak aktif (komentar, unggahan) dan jejak pasif (riwayat pencarian, alamat IP).',
+                        'Evaluasi kredibilitas informasi dilakukan dengan memeriksa sumber resmi, tanggal publikasi, penulis, dan verifikasi silang fakta.'
+                    ],
+                    panduanCatatan: 'Jelaskan arti kecerdasan digital, perbedaan jejak digital aktif dan pasif, serta cara cek hoaks.'
+                },
+                {
+                    id: 'P10',
+                    pertemuan: 10,
+                    kodeTP: 'INF.9.LD.1',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Keamanan Data Pribadi & Proteksi Identitas Digital',
+                    accessCode: 'P10AMAN',
+                    ringkasan: [
+                        'Data pribadi sensitif (NIK, NISN, alamat rumah, kata sandi, kode OTP) tidak boleh dibagikan sembarangan di ruang publik.',
+                        'Gunakan kombinasi kata sandi kuat (huruf besar, kecil, angka, simbol) dan aktifkan Autentikasi Dua Faktor (2FA).',
+                        'Waspadai serangan phishing (tautan palsu berhadiah/ancaman pemblokiran akun) dan rekayasa sosial (social engineering).'
+                    ],
+                    panduanCatatan: 'Tuliskan 3 langkah melindungi akun digital dan ciri-ciri pesan penipuan phishing.'
+                },
+                {
+                    id: 'P11',
+                    pertemuan: 11,
+                    kodeTP: 'INF.9.LD.2',
+                    elemen: 'Literasi Digital (LD)',
+                    judul: 'Etika Warga Digital & Persiapan UH TP 3',
+                    accessCode: 'P11UHTP3',
+                    ringkasan: [
+                        'Netiket (etika berinternet) menuntut komunikasi yang santun, empati, anti-perundungan siber (cyberbullying), dan menghargai hak cipta dengan mencantumkan sumber referensi.',
+                        'Setelah mencatat ringkasan pertemuan 11, kerjakan paket UH TP 3 pada tab Ulangan Harian.'
+                    ],
+                    panduanCatatan: 'Catat prinsip utama etika warga digital dan kewajiban mencantumkan sumber karya orang lain.'
+                },
+                {
+                    id: 'P12',
+                    pertemuan: 12,
+                    kodeTP: 'INF.9.ALL',
+                    elemen: 'BK & LD (Persiapan UM / TKA)',
+                    judul: 'Review Materi & Penguatan Persiapan Ujian Madrasah / TKA',
+                    accessCode: 'P12TKA',
+                    ringkasan: [
+                        'Pemetaan kisi-kisi Ujian Madrasah & TKA Informatika Fase D berfokus pada 2 elemen utama: Berpikir Komputasional (analisis data & logika program) dan Literasi Digital (keamanan & etika digital).',
+                        'Pastikan seluruh catatan Pertemuan 1–12 serta UH TP 1, TP 2, dan TP 3 sudah lengkap sebelum Ujian Madrasah dimulai.'
+                    ],
+                    panduanCatatan: 'Tuliskan kesimpulan akhir dan target kesiapanmu menghadapi Ujian Madrasah & TKA Informatika.'
+                }
+            ]
+        };
+
+        const EXAM_BANK_BY_SEM = {
+            S1: {
+                S1_uh1: {
+                    shortLabel: 'UH TP 1 (Graph & Logika)',
+                    title: 'Ulangan Harian TP 1 (Ganjil) — Struktur Data Graph, Tree & Logika',
+                    questions: [
+                        {
+                            q: 'Dalam pemodelan peta rute jalan antardesa menggunakan struktur data Graph, lokasi persimpangan jalan direpresentasikan sebagai...',
+                            options: ['Simpul (Vertex/Node)', 'Sisi (Edge)', 'Akar (Root)', 'Daun (Leaf)'],
+                            answer: 0,
+                            explain: 'Titik lokasi atau objek dalam struktur data Graph disebut simpul (vertex/node), sedangkan jalur penghubungnya disebut sisi (edge).'
+                        },
+                        {
+                            q: 'Diketahui pernyataan A = TRUE dan B = FALSE. Hasil dari ekspresi logika (A AND B) OR (NOT B) adalah...',
+                            options: ['FALSE', 'TRUE', 'NULL', 'ERROR'],
+                            answer: 1,
+                            explain: '(TRUE AND FALSE) menghasilkan FALSE, sedangkan (NOT FALSE) menghasilkan TRUE. Kemudian FALSE OR TRUE bernilai TRUE.'
+                        },
+                        {
+                            q: 'Struktur penyimpanan folder dan subfolder di dalam komputer paling tepat dimodelkan menggunakan struktur data...',
+                            options: ['Graf Siklik', 'Pohon (Tree)', 'Antrean Linear', 'Tabel Acak'],
+                            answer: 1,
+                            explain: 'Folder memiliki satu direktori utama (root) yang bercabang ke subfolder secara hierarkis tanpa siklus tertutup, sesuai sifat Tree.'
+                        }
+                    ]
+                },
+                S1_uh2: {
+                    shortLabel: 'UH TP 2 (Konten Digital)',
+                    title: 'Ulangan Harian TP 2 (Ganjil) — Integrasi Aplikasi & Konten Digital',
+                    questions: [
+                        {
+                            q: 'Fitur pada aplikasi pengolah kata yang memungkinkan guru mencetak 150 surat undangan wali murid dengan nama dan kelas berbeda secara otomatis dari tabel data adalah...',
+                            options: ['Track Changes', 'Mail Merge', 'Table of Contents', 'Macro Recorder'],
+                            answer: 1,
+                            explain: 'Mail Merge menggabungkan dokumen template surat dengan sumber data tabel (Excel/CSV) untuk menghasilkan dokumen massal secara otomatis.'
+                        },
+                        {
+                            q: 'Urutan tahapan produksi konten video edukasi (Vlog) yang sistematis adalah...',
+                            options: [
+                                'Produksi → Pasca-Produksi → Pra-Produksi',
+                                'Pra-Produksi → Produksi → Pasca-Produksi',
+                                'Pasca-Produksi → Pra-Produksi → Produksi',
+                                'Publikasi → Penyuntingan → Penulisan Naskah'
+                            ],
+                            answer: 1,
+                            explain: 'Pembuatan Vlog dimulai dari perencanaan/naskah (Pra-Produksi), perekaman (Produksi), lalu penyuntingan & unggah (Pasca-Produksi).'
+                        }
+                    ]
+                },
+                S1_uh3: {
+                    shortLabel: 'UH TP 3 (Sistem & Jaringan)',
+                    title: 'Ulangan Harian TP 3 (Ganjil) — Sistem Komputer & Jaringan Internet',
+                    questions: [
+                        {
+                            q: 'Jenis memori komputer yang berfungsi menyimpan data sementara saat program sedang berjalan dan isinya akan hilang ketika aliran listrik padam adalah...',
+                            options: ['ROM (Read Only Memory)', 'Hard Disk Drive (HDD)', 'RAM (Random Access Memory)', 'Flashdisk'],
+                            answer: 2,
+                            explain: 'RAM bersifat volatile (sementara), sehingga data di dalamnya terhapus otomatis saat daya listrik dimatikan.'
+                        },
+                        {
+                            q: 'Jaringan komputer yang menghubungkan seluruh komputer di dalam ruang laboratorium komputer MTsN 12 Pesisir Selatan termasuk jenis jaringan...',
+                            options: ['PAN (Personal Area Network)', 'LAN (Local Area Network)', 'MAN (Metropolitan Area Network)', 'WAN (Wide Area Network)'],
+                            answer: 1,
+                            explain: 'LAN mencakup area terbatas seperti satu ruangan, gedung, atau lingkungan sekolah/madrasah.'
+                        }
+                    ]
+                }
+            },
+            S2: {
+                uh1: {
+                    shortLabel: 'UH TP 1 (Data)',
+                    title: 'Ulangan Harian TP 1 — Mengolah & Menginterpretasikan Data (Model TKA)',
+                    questions: [
+                        {
+                            q: 'Pada aplikasi spreadsheet, sel B2 berisi nilai ujian Informatika (82). Jika KKM madrasah adalah 75, rumus logika yang tepat untuk menampilkan "Tuntas" atau "Remedial" adalah...',
+                            options: [
+                                '=IF(B2>=75; "Tuntas"; "Remedial")',
+                                '=SUMIF(B2>=75; "Tuntas"; "Remedial")',
+                                '=COUNTIF(B2; ">=75")',
+                                '=VLOOKUP(B2; 75; "Tuntas")'
+                            ],
+                            answer: 0,
+                            explain: 'Fungsi IF menguji kondisi logika (B2>=75) dan mengembalikan nilai pertama jika benar ("Tuntas") serta nilai kedua jika salah ("Remedial").'
+                        },
+                        {
+                            q: 'Guru ingin menghitung berapa banyak siswa di Kelas 9.1 yang memperoleh predikat "A" pada rentang sel F2:F32. Fungsi yang paling efisien digunakan adalah...',
+                            options: [
+                                '=SUM(F2:F32)',
+                                '=COUNTIF(F2:F32; "A")',
+                                '=AVERAGE(F2:F32)',
+                                '=IF(F2:F32="A"; 1; 0)'
+                            ],
+                            answer: 1,
+                            explain: 'COUNTIF digunakan untuk menghitung jumlah sel dalam suatu rentang yang memenuhi kriteria tertentu ("A").'
+                        },
+                        {
+                            q: 'Grafik kunjungan perpustakaan MTsN 12 Pesisir Selatan menunjukkan kenaikan tajam pada bulan Februari dan Maret, lalu menurun pada April saat masa ujian. Kesimpulan interpretasi data yang paling tepat adalah...',
+                            options: [
+                                'Siswa tidak pernah membaca buku sepanjang semester 2.',
+                                'Minat baca tertinggi terjadi pada pertengahan semester sebelum jadwal ujian dimulai.',
+                                'Perpustakaan tutup total pada bulan Februari.',
+                                'Jumlah buku berkurang setiap bulan.'
+                            ],
+                            answer: 1,
+                            explain: 'Interpretasi data menghubungkan pola naik-turun grafik dengan konteks waktu/kegiatan yang terjadi.'
+                        }
+                    ]
+                },
+                uh2: {
+                    shortLabel: 'UH TP 2 (Translasi)',
+                    title: 'Ulangan Harian TP 2 — Translasi Pemrograman Visual ke Tekstual',
+                    questions: [
+                        {
+                            q: 'Pada Scratch terdapat blok: [if <(skor) > [80]> then say "Hebat" else say "Terus Berlatih"]. Jika diterjemahkan ke dalam bahasa Python yang benar adalah...',
+                            options: [
+                                'if skor > 80: print("Hebat") | else: print("Terus Berlatih")',
+                                'if (skor > 80) then print("Hebat")',
+                                'when skor > 80: say("Hebat")',
+                                'else skor > 80: print("Hebat")'
+                            ],
+                            answer: 0,
+                            explain: 'Struktur percabangan Python menggunakan tanda titik dua (:) setelah kondisi if dan else, diikuti baris menjorok (indentasi).'
+                        },
+                        {
+                            q: 'Blok [repeat (5)] pada pemrograman visual Scratch memiliki fungsi yang setara dengan perintah perulangan pada Python yaitu...',
+                            options: [
+                                'if i == 5:',
+                                'for i in range(5):',
+                                'input(5)',
+                                'def repeat(5):'
+                            ],
+                            answer: 1,
+                            explain: 'Perintah for i in range(5): mengulang blok kode di dalamnya sebanyak 5 kali.'
+                        },
+                        {
+                            q: 'Perhatikan potongan kode Python berikut: a = 12; b = 5; hasil = a % b; print(hasil). Output yang tampil di layar adalah...',
+                            options: ['2', '7', '17', '60'],
+                            answer: 0,
+                            explain: 'Operator % adalah modulus (sisa pembagian). 12 dibagi 5 menghasilkan 2 dengan sisa 2.'
+                        }
+                    ]
+                },
+                uh3: {
+                    shortLabel: 'UH TP 3 (Kecerdasan Digital)',
+                    title: 'Ulangan Harian TP 3 — Kecerdasan Digital & Etika Warga Digital',
+                    questions: [
+                        {
+                            q: 'Kamu menerima pesan singkat berisi tautan hadiah kuota gratis yang meminta kamu memasukkan NISN, tanggal lahir, dan kata sandi akun belajar. Tindakan literasi digital yang paling tepat adalah...',
+                            options: [
+                                'Segera mengisi data agar kuota cepat masuk.',
+                                'Meneruskan tautan tersebut ke grup kelas agar teman ikut mendapatkannya.',
+                                'Mengabaikan dan tidak mengeklik tautan karena merupakan modus pencurian data (phishing).',
+                                'Mengganti kata sandi setelah mengisi formulir tersebut.'
+                            ],
+                            answer: 2,
+                            explain: 'Tautan tidak resmi yang meminta kredensial/data pribadi merupakan ciri khas serangan phishing.'
+                        },
+                        {
+                            q: 'Mengapa setiap siswa perlu berhati-hati sebelum mengunggah komentar atau foto di media sosial?',
+                            options: [
+                                'Karena kuota internet akan langsung habis.',
+                                'Karena unggahan tersebut membentuk jejak digital yang sulit dihapus dan dapat memengaruhi masa depan.',
+                                'Karena media sosial hanya boleh dibuka oleh orang dewasa.',
+                                'Karena komentar tidak bisa dibaca orang lain.'
+                            ],
+                            answer: 1,
+                            explain: 'Jejak digital (digital footprint) terekam di server internet dan mencerminkan rekam jejak pribadi seseorang.'
+                        },
+                        {
+                            q: 'Saat menyusun tugas presentasi Informatika menggunakan gambar dan artikel dari internet, sikap etis warga digital yang wajib dilakukan adalah...',
+                            options: [
+                                'Mengakui seluruh karya tersebut sebagai buatan sendiri.',
+                                'Mencantumkan sumber referensi atau tautan pemilik karya asli.',
+                                'Menghapus nama penulis aslinya agar terlihat rapi.',
+                                'Mengubah judul artikel tanpa izin.'
+                            ],
+                            answer: 1,
+                            explain: 'Mencantumkan sumber kutipan/karya merupakan bentuk penghormatan terhadap hak cipta dan integritas akademik.'
+                        }
+                    ]
+                }
+            }
+        };
+
+        var STUDENT_STORAGE_KEY = 'portal_siswa_inf9_tp2026_2027_v1';
+        var SIM_GURU_BRIDGE_KEY = 'sim_guru_portal_bridge_v1';
+
+        function buildDefaultSessionLocks() {
+            const locks = {};
+            Object.keys(PERTEMUAN_BY_SEM).forEach(sem => {
+                PERTEMUAN_BY_SEM[sem].forEach((p, idx) => {
+                    locks[p.id] = idx === 0;
+                });
+            });
+            return locks;
+        }
+
+        let studentState = {
+            profile: null,
+            activeSemester: 'S1',
+            unlockedSemesters: { S1: true, S2: false },
+            teacherMaterials: {},
+            notes: {},
+            examResults: {},
+            unlockedSessions: buildDefaultSessionLocks(),
+            unlockedUHs: { S1_uh1: true, S1_uh2: false, S1_uh3: false, uh1: true, uh2: false, uh3: false },
+            activeExamKey: 'S1_uh1',
+            tempAnswers: {}
+        };
+
+        function getActiveSessions() {
+            const sem = studentState.activeSemester || 'S1';
+            return PERTEMUAN_BY_SEM[sem] || PERTEMUAN_BY_SEM.S1;
+        }
+
+        function getActiveExams() {
+            const sem = studentState.activeSemester || 'S1';
+            return EXAM_BANK_BY_SEM[sem] || EXAM_BANK_BY_SEM.S1;
+        }
+
+        function showStudentToast(msg, type = 'success') {
+            const box = document.getElementById('toast-box');
+            if (!box) return;
+            const item = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-sky-700' : 'bg-emerald-600';
+            item.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 transition-all`;
+            item.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+            box.appendChild(item);
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => item.remove(), 3200);
+        }
+
+        function loadStudentState() {
+            try {
+                const raw = localStorage.getItem(STUDENT_STORAGE_KEY) || localStorage.getItem('portal_siswa_inf9_mtsn12_v3');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    studentState = {
+                        ...studentState,
+                        ...parsed,
+                        activeSemester: parsed.activeSemester || 'S1',
+                        unlockedSemesters: { S1: true, S2: false, ...(parsed.unlockedSemesters || {}) },
+                        teacherMaterials: parsed.teacherMaterials || {},
+                        unlockedSessions: { ...buildDefaultSessionLocks(), ...(parsed.unlockedSessions || {}) },
+                        unlockedUHs: { S1_uh1: true, S1_uh2: false, S1_uh3: false, uh1: true, uh2: false, uh3: false, ...(parsed.unlockedUHs || {}) }
+                    };
+                }
+            } catch (e) {}
+            pullAccessFromSimGuruBridge(false);
+        }
+
+        function saveStudentState() {
+            try {
+                localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(studentState));
+            } catch (e) {}
+            syncToSimGuruBridge(false);
+        }
+
+        function pullAccessFromSimGuruBridge(notify = false) {
+            try {
+                const raw = localStorage.getItem(SIM_GURU_BRIDGE_KEY);
+                if (!raw) return;
+                const bridge = JSON.parse(raw);
+                if (bridge.unlockedSemesters) {
+                    studentState.unlockedSemesters = {
+                        S1: true,
+                        S2: false,
+                        ...bridge.unlockedSemesters
+                    };
+                }
+                if (bridge.accessControlBySem) {
+                    ['S1', 'S2'].forEach(sem => {
+                        const ac = bridge.accessControlBySem[sem];
+                        if (ac && ac.unlockedSessions) {
+                            studentState.unlockedSessions = { ...studentState.unlockedSessions, ...ac.unlockedSessions };
+                        }
+                        if (ac && ac.unlockedUHs) {
+                            studentState.unlockedUHs = { ...studentState.unlockedUHs, ...ac.unlockedUHs };
+                        }
+                    });
+                }
+                if (bridge.materialsBySem) {
+                    ['S1', 'S2'].forEach(sem => {
+                        if (bridge.materialsBySem[sem]) {
+                            studentState.teacherMaterials = { ...studentState.teacherMaterials, ...bridge.materialsBySem[sem] };
+                        }
+                    });
+                }
+                if (notify) showStudentToast('Pengaturan akses & materi diperbarui dari SIM-GURU.');
+            } catch (e) {}
+        }
+
+        function syncToSimGuruBridge(notify = false) {
+            if (!studentState.profile) return;
+            try {
+                const raw = localStorage.getItem(SIM_GURU_BRIDGE_KEY);
+                const bridge = raw ? JSON.parse(raw) : { records: {} };
+                if (!bridge.records) bridge.records = {};
+
+                const sem = studentState.activeSemester || 'S1';
+                const p = studentState.profile;
+                const recKey = `${sem}_${p.kelas}_${p.nisn || p.nama}`;
+                const catatanScore = calculateCatatanScore(sem);
+
+                const uh1Score = sem === 'S1'
+                    ? (studentState.examResults['S1_uh1']?.score ?? '')
+                    : (studentState.examResults['uh1']?.score ?? '');
+                const uh2Score = sem === 'S1'
+                    ? (studentState.examResults['S1_uh2']?.score ?? '')
+                    : (studentState.examResults['uh2']?.score ?? '');
+                const uh3Score = sem === 'S1'
+                    ? (studentState.examResults['S1_uh3']?.score ?? '')
+                    : (studentState.examResults['uh3']?.score ?? '');
+
+                bridge.records[recKey] = {
+                    semester: sem,
+                    kelas: p.kelas,
+                    nisn: p.nisn,
+                    nama: p.nama,
+                    catatan: catatanScore > 0 ? catatanScore : '',
+                    uh1: uh1Score,
+                    uh2: uh2Score,
+                    uh3: uh3Score,
+                    updatedAt: new Date().toISOString()
+                };
+                localStorage.setItem(SIM_GURU_BRIDGE_KEY, JSON.stringify(bridge));
+                if (notify) showStudentToast('Nilai berhasil disinkronkan ke aplikasi SIM-GURU!');
+            } catch (e) {}
+        }
+
+        window.showStudentToast = showStudentToast;
+        window.handleStudentLogin = handleStudentLogin;
+        window.logoutStudent = logoutStudent;
+        window.switchStudentSemester = switchStudentSemester;
+        window.switchStudentTab = switchStudentTab;
+        window.unlockSessionWithCode = unlockSessionWithCode;
+        window.saveSessionNote = saveSessionNote;
+        window.selectExamPackage = selectExamPackage;
+        window.submitExamPackage = submitExamPackage;
+        window.syncToSimGuruBridge = syncToSimGuruBridge;
+        window.exportStudentRecordExcel = exportStudentRecordExcel;
+        window.openStudentQrLoginModal = openStudentQrLoginModal;
+        window.closeStudentQrLoginModal = closeStudentQrLoginModal;
+
+        let studentQrScannerInstance = null;
+
+        function openStudentQrLoginModal() {
+            const modal = document.getElementById('student-qr-login-modal');
+            const statusEl = document.getElementById('student-qr-status');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (statusEl) statusEl.textContent = 'Menyalakan kamera... Arahkan Kartu QR Pelajar ke bingkai.';
+
+            if (typeof Html5Qrcode !== 'undefined') {
+                studentQrScannerInstance = new Html5Qrcode('student-qr-reader');
+                studentQrScannerInstance.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 210, height: 210 } },
+                    (decodedText) => handleStudentQrDecoded(decodedText),
+                    () => {}
+                ).catch(() => {
+                    if (statusEl) statusEl.textContent = 'Kamera tidak dapat diakses. Silakan izinkan akses kamera atau isi manual form login.';
+                });
+            }
+        }
+
+        function closeStudentQrLoginModal() {
+            if (studentQrScannerInstance) {
+                studentQrScannerInstance.stop().catch(() => {}).finally(() => {
+                    studentQrScannerInstance = null;
+                });
+            }
+            const modal = document.getElementById('student-qr-login-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function handleStudentQrDecoded(rawText) {
+            const text = String(rawText || '').trim();
+            if (!text.startsWith('MTsN12|')) {
+                const statusEl = document.getElementById('student-qr-status');
+                if (statusEl) statusEl.textContent = 'Format QR tidak valid. Gunakan Kartu QR Pelajar dari Pak Dimas.';
+                return;
+            }
+            const parts = text.split('|');
+            const kelas = parts[1] || '9.1';
+            const nisn = parts[2] || '';
+            const nama = parts[3] || '';
+            if (!nisn || !nama) return;
+
+            closeStudentQrLoginModal();
+            studentState.profile = { kelas, nisn, nama };
+            saveStudentState();
+            enterPortalApp();
+            showStudentToast(`Login QR berhasil! Selamat datang, ${nama}.`);
+        }
+
+        function handleStudentLogin(e) {
+            e.preventDefault();
+            const kelas = document.getElementById('login-kelas').value;
+            const nisn = document.getElementById('login-nisn').value.trim();
+            const nama = document.getElementById('login-nama').value.trim();
+            if (!nisn || !nama) return;
+
+            studentState.profile = { kelas, nisn, nama };
+            saveStudentState();
+            enterPortalApp();
+            showStudentToast(`Selamat datang, ${nama}!`);
+        }
+
+        function logoutStudent() {
+            studentState.profile = null;
+            saveStudentState();
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        function enterPortalApp() {
+            pullAccessFromSimGuruBridge(false);
+            const p = studentState.profile;
+            if (!p) return;
+
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            document.getElementById('header-student-info').textContent = `${p.nama} (${p.nisn}) • Kelas ${p.kelas}`;
+
+            updateSemesterSelectorLabels();
+            const semSelect = document.getElementById('student-semester-select');
+            if (semSelect) semSelect.value = studentState.activeSemester || 'S1';
+
+            applySemesterLockVisibility();
+            renderAllPortalViews();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function updateSemesterSelectorLabels() {
+            const semSelect = document.getElementById('student-semester-select');
+            if (!semSelect) return;
+            const s1Open = Boolean(studentState.unlockedSemesters?.S1);
+            const s2Open = Boolean(studentState.unlockedSemesters?.S2);
+            semSelect.options[0].text = `${s1Open ? '🔓' : '🔒'} Semester 1 (Ganjil)`;
+            semSelect.options[1].text = `${s2Open ? '🔓' : '🔒'} Semester 2 (Genap)`;
+        }
+
+        function switchStudentSemester(semCode) {
+            studentState.activeSemester = semCode;
+            studentState.activeExamKey = semCode === 'S1' ? 'S1_uh1' : 'uh1';
+            saveStudentState();
+            updateSemesterSelectorLabels();
+            applySemesterLockVisibility();
+            renderAllPortalViews();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function applySemesterLockVisibility() {
+            const sem = studentState.activeSemester || 'S1';
+            const isOpen = Boolean(studentState.unlockedSemesters?.[sem]);
+            const lockSection = document.getElementById('view-semester-locked');
+            const heading = document.getElementById('locked-sem-heading');
+
+            if (!isOpen) {
+                if (heading) {
+                    heading.textContent = `${sem === 'S1' ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)'} Belum Dibuka oleh Guru`;
+                }
+                ['view-bahan', 'view-materi', 'view-uh', 'view-rekap'].forEach(id => {
+                    document.getElementById(id)?.classList.add('hidden');
+                });
+                lockSection?.classList.remove('hidden');
+            } else {
+                lockSection?.classList.add('hidden');
+                const activeBtn = document.querySelector('.s-nav-btn.bg-sky-500');
+                const currentTab = activeBtn ? activeBtn.id.replace('stab-', '') : 'bahan';
+                switchStudentTab(currentTab);
+            }
+        }
+
+        function switchStudentTab(tabName) {
+            const sem = studentState.activeSemester || 'S1';
+            if (!studentState.unlockedSemesters?.[sem]) {
+                applySemesterLockVisibility();
+                return;
+            }
+            ['bahan', 'materi', 'uh', 'rekap'].forEach(t => {
+                const sec = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`stab-${t}`);
+                if (t === tabName) {
+                    sec?.classList.remove('hidden');
+                    if (btn) btn.className = 's-nav-btn px-4 py-2 rounded-xl text-xs font-bold bg-sky-500 text-white shadow-2xs flex items-center gap-1.5 shrink-0';
+                } else {
+                    sec?.classList.add('hidden');
+                    if (btn) btn.className = 's-nav-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-sky-900 hover:bg-sky-50 flex items-center gap-1.5 shrink-0';
+                }
+            });
+            renderAllPortalViews();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderAllPortalViews() {
+            const sem = studentState.activeSemester || 'S1';
+            const semLabel = sem === 'S1' ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)';
+            const bahanBadge = document.getElementById('bahan-sem-badge');
+            if (bahanBadge) bahanBadge.textContent = `Bahan Ajar Resmi Guru • ${semLabel} TP 2026/2027`;
+            const materiBadge = document.getElementById('materi-sem-badge');
+            if (materiBadge) materiBadge.textContent = `${semLabel} • BSKAP No. 032/H/KR/2024 & Erlangga`;
+            const uhTitle = document.getElementById('uh-sem-title');
+            if (uhTitle) uhTitle.textContent = `Ulangan Harian (UH) & Latihan TKA — ${semLabel}`;
+
+            renderBahanPembelajaranTab();
+            renderMateriAndNotes();
+            renderUHButtonsAndContent();
+            renderRekapTab();
+        }
+
+        function renderBahanPembelajaranTab() {
+            const container = document.getElementById('bahan-ajar-container');
+            if (!container) return;
+            const sessions = getActiveSessions();
+            const unlockedCount = sessions.filter(s => studentState.unlockedSessions[s.id]).length;
+            const countEl = document.getElementById('live-unlocked-count');
+            if (countEl) countEl.textContent = `${unlockedCount} / ${sessions.length}`;
+
+            container.innerHTML = sessions.map(s => {
+                const isOpen = Boolean(studentState.unlockedSessions[s.id]);
+                if (!isOpen) {
+                    return `
+                        <div class="bg-white/80 rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                                    <i data-lucide="lock" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="text-xs font-extrabold text-slate-600">Pertemuan ke-${s.pertemuan} — Materi Terkunci oleh Guru</span>
+                                    <p class="text-[11px] text-slate-400">Judul dan bahan ajar akan tampil setelah guru membuka akses pertemuan ini.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="unlock-code-bahan-${s.id}" placeholder="Kode akses..." class="w-28 px-2.5 py-1.5 rounded-lg border border-sky-200 text-xs font-mono uppercase outline-none">
+                                <button type="button" onclick="unlockSessionWithCode('${s.id}', 'unlock-code-bahan-${s.id}')" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold">Buka</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const uploaded = studentState.teacherMaterials[s.id];
+                const titleText = uploaded?.title || s.judul;
+                const bodyText = uploaded?.content || s.ringkasan.join('\n\n');
+
+                return `
+                    <div class="bg-white rounded-2xl border border-sky-200 p-5 shadow-2xs space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sky-100 pb-2.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-sky-500 text-white text-[11px] font-extrabold">Pertemuan ${s.pertemuan}</span>
+                                <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-mono font-bold">${s.kodeTP}</span>
+                                <span class="text-[11px] font-semibold text-slate-500">${s.elemen}</span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Terbuka</span>
+                        </div>
+                        <h3 class="text-base font-extrabold text-slate-900">${titleText}</h3>
+                        <div class="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-sky-50/60 p-4 rounded-xl border border-sky-100">${bodyText}</div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            ${uploaded?.linkUrl ? `
+                                <a href="${uploaded.linkUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                    <span>Buka Tautan / Video Materi</span>
+                                </a>
+                            ` : ''}
+                            ${uploaded?.fileDataUrl ? `
+                                <a href="${uploaded.fileDataUrl}" download="${uploaded.fileName || 'Materi_Informatika'}" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    <span>Unduh Lampiran (${uploaded.fileName || 'Dokumen'})</span>
+                                </a>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function unlockSessionWithCode(sessionId, inputId) {
+            const sessions = getActiveSessions();
+            const target = sessions.find(s => s.id === sessionId);
+            const inp = document.getElementById(inputId);
+            if (!target || !inp) return;
+            if (inp.value.trim().toUpperCase() === target.accessCode) {
+                studentState.unlockedSessions[sessionId] = true;
+                saveStudentState();
+                renderAllPortalViews();
+                if (window.lucide) lucide.createIcons();
+                showStudentToast(`Pertemuan ke-${target.pertemuan} berhasil dibuka!`);
+            } else {
+                showStudentToast('Kode akses pertemuan tidak cocok.', 'error');
+            }
+        }
+
+        function calculateCatatanScore(semCode) {
+            const sem = semCode || studentState.activeSemester || 'S1';
+            const sessions = PERTEMUAN_BY_SEM[sem] || PERTEMUAN_BY_SEM.S1;
+            const unlocked = sessions.filter(s => studentState.unlockedSessions[s.id]);
+            if (unlocked.length === 0) return 0;
+
+            let totalPoints = 0;
+            unlocked.forEach(s => {
+                const txt = (studentState.notes[s.id] || '').trim();
+                if (txt.length >= 60) totalPoints += 100;
+                else if (txt.length >= 25) totalPoints += 85;
+                else if (txt.length > 0) totalPoints += 70;
+            });
+            return Math.round(totalPoints / unlocked.length);
+        }
+
+        function renderMateriAndNotes() {
+            const container = document.getElementById('tp-cards-container');
+            if (!container) return;
+            const sessions = getActiveSessions();
+            const scoreEl = document.getElementById('live-catatan-score');
+            if (scoreEl) scoreEl.textContent = calculateCatatanScore();
+
+            container.innerHTML = sessions.map(s => {
+                const isOpen = Boolean(studentState.unlockedSessions[s.id]);
+                if (!isOpen) {
+                    return `
+                        <div class="bg-white/80 rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                                    <i data-lucide="lock" class="w-4 h-4"></i>
+                                </div>
+                                <span class="text-xs font-extrabold text-slate-600">Pertemuan ke-${s.pertemuan} — Terkunci oleh Guru</span>
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-400">Menunggu dibuka guru</span>
+                        </div>
+                    `;
+                }
+
+                const noteVal = studentState.notes[s.id] || '';
+                return `
+                    <div class="bg-white rounded-2xl border border-sky-200 p-5 shadow-2xs space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-sky-500 text-white text-[11px] font-extrabold">Pertemuan ${s.pertemuan}</span>
+                                <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 text-[11px] font-mono font-bold">${s.kodeTP}</span>
+                            </div>
+                            <span class="text-[11px] font-bold ${noteVal.trim().length >= 25 ? 'text-emerald-600' : 'text-amber-600'}">
+                                ${noteVal.trim().length >= 25 ? '✓ Catatan Tercatat' : 'Belum Dicatat'}
+                            </span>
+                        </div>
+                        <h3 class="text-base font-extrabold text-slate-900">${s.judul}</h3>
+                        <ul class="list-disc pl-5 space-y-1 text-xs text-slate-700 bg-sky-50/70 p-3.5 rounded-xl border border-sky-100">
+                            ${s.ringkasan.map(pt => `<li>${pt}</li>`).join('')}
+                        </ul>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-sky-950">Buku Catatan Rangkuman Siswa (${s.panduanCatatan})</label>
+                            <textarea id="note-input-${s.id}" rows="3" placeholder="Tuliskan ringkasan materi pertemuan ${s.pertemuan} dengan bahasamu sendiri..." class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 text-xs outline-none focus:ring-2 focus:ring-sky-400">${noteVal}</textarea>
+                            <div class="flex justify-end">
+                                <button type="button" onclick="saveSessionNote('${s.id}')" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-2xs transition">
+                                    Simpan Catatan Pertemuan ${s.pertemuan}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveSessionNote(sessionId) {
+            const ta = document.getElementById(`note-input-${sessionId}`);
+            if (!ta) return;
+            studentState.notes[sessionId] = ta.value;
+            saveStudentState();
+            renderMateriAndNotes();
+            renderRekapTab();
+            if (window.lucide) lucide.createIcons();
+            showStudentToast('Catatan pertemuan berhasil disimpan & tersinkron!');
+        }
+
+        function renderUHButtonsAndContent() {
+            const btnBox = document.getElementById('uh-package-buttons');
+            const examBox = document.getElementById('exam-container');
+            if (!btnBox || !examBox) return;
+
+            const exams = getActiveExams();
+            const keys = Object.keys(exams);
+            if (!keys.includes(studentState.activeExamKey)) {
+                studentState.activeExamKey = keys[0];
+            }
+
+            btnBox.innerHTML = keys.map(k => {
+                const pkg = exams[k];
+                const isOpen = Boolean(studentState.unlockedUHs[k]);
+                const active = studentState.activeExamKey === k;
+                return `
+                    <button type="button" onclick="selectExamPackage('${k}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${active ? 'bg-sky-500 text-white shadow-2xs' : 'bg-sky-50 text-sky-900 hover:bg-sky-100 border border-sky-200'}">
+                        <span>${isOpen ? '🔓' : '🔒'}</span>
+                        <span>${pkg.shortLabel}</span>
+                    </button>
+                `;
+            }).join('');
+
+            selectExamPackage(studentState.activeExamKey, false);
+        }
+
+        function selectExamPackage(examKey, rerenderBtns = true) {
+            studentState.activeExamKey = examKey;
+            if (rerenderBtns) {
+                renderUHButtonsAndContent();
+                return;
+            }
+            const examBox = document.getElementById('exam-container');
+            const exams = getActiveExams();
+            const pkg = exams[examKey];
+            if (!examBox || !pkg) return;
+
+            const isOpen = Boolean(studentState.unlockedUHs[examKey]);
+            if (!isOpen) {
+                examBox.innerHTML = `
+                    <div class="text-center py-8 space-y-3">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="lock" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-base font-extrabold text-slate-800">${pkg.title}</h3>
+                        <p class="text-xs text-slate-500 max-w-md mx-auto">Paket Ulangan Harian ini masih dikunci oleh guru. Akses akan terbuka otomatis saat guru membukanya dari SIM-GURU.</p>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            const existingResult = studentState.examResults[examKey];
+            if (existingResult) {
+                examBox.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-emerald-700">Ulangan Harian Selesai</span>
+                                <h3 class="text-base font-extrabold text-slate-900">${pkg.title}</h3>
+                            </div>
+                            <div class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-center">
+                                <span class="block text-[10px] font-bold uppercase">Nilai UH</span>
+                                <span class="text-2xl font-extrabold">${existingResult.score}</span>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            ${pkg.questions.map((qItem, idx) => {
+                                const chosen = existingResult.answers[idx];
+                                const correct = chosen === qItem.answer;
+                                return `
+                                    <div class="p-4 rounded-xl border ${correct ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'} space-y-1.5 text-xs">
+                                        <p class="font-bold text-slate-800">${idx + 1}. ${qItem.q}</p>
+                                        <p class="${correct ? 'text-emerald-700' : 'text-rose-700'} font-semibold">Jawaban kamu: ${qItem.options[chosen] ?? '-'} (${correct ? 'Benar' : 'Kurang Tepat'})</p>
+                                        <p class="text-slate-600"><strong>Pembahasan:</strong> ${qItem.explain}</p>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            examBox.innerHTML = `
+                <div class="space-y-5">
+                    <div class="border-b border-sky-100 pb-3">
+                        <h3 class="text-base font-extrabold text-slate-900">${pkg.title}</h3>
+                        <p class="text-xs text-slate-500">Pilih jawaban yang paling tepat berdasarkan penalaran materi.</p>
+                    </div>
+                    <div class="space-y-4">
+                        ${pkg.questions.map((qItem, idx) => `
+                            <div class="p-4 rounded-xl bg-sky-50/50 border border-sky-100 space-y-2.5">
+                                <p class="text-xs font-bold text-slate-900">${idx + 1}. ${qItem.q}</p>
+                                <div class="space-y-1.5">
+                                    ${qItem.options.map((opt, oIdx) => `
+                                        <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-sky-200/80 hover:bg-sky-50 cursor-pointer text-xs">
+                                            <input type="radio" name="exam_q_${examKey}_${idx}" value="${oIdx}" class="mt-0.5 accent-sky-600">
+                                            <span>${opt}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="submitExamPackage('${examKey}')" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-xs transition">
+                            Kumpulkan Jawaban & Lihat Nilai
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function submitExamPackage(examKey) {
+            const exams = getActiveExams();
+            const pkg = exams[examKey];
+            if (!pkg) return;
+
+            const answers = [];
+            let correctCount = 0;
+            for (let i = 0; i < pkg.questions.length; i++) {
+                const checked = document.querySelector(`input[name="exam_q_${examKey}_${i}"]:checked`);
+                if (!checked) {
+                    showStudentToast(`Silakan jawab soal nomor ${i + 1} terlebih dahulu!`, 'error');
+                    return;
+                }
+                const val = parseInt(checked.value, 10);
+                answers.push(val);
+                if (val === pkg.questions[i].answer) correctCount++;
+            }
+
+            const score = Math.round((correctCount / pkg.questions.length) * 100);
+            studentState.examResults[examKey] = { score, answers, submittedAt: new Date().toISOString() };
+            saveStudentState();
+            selectExamPackage(examKey, false);
+            renderRekapTab();
+            showStudentToast(`UH selesai! Nilai kamu: ${score} (Tersinkron ke SIM-GURU)`);
+        }
+
+        function renderRekapTab() {
+            const box = document.getElementById('rec-notes-summary');
+            if (!box) return;
+            const sem = studentState.activeSemester || 'S1';
+            const sessions = getActiveSessions();
+            const catatanScore = calculateCatatanScore(sem);
+
+            const uhKeys = sem === 'S1' ? ['S1_uh1', 'S1_uh2', 'S1_uh3'] : ['uh1', 'uh2', 'uh3'];
+            const uhScores = uhKeys.map(k => studentState.examResults[k]?.score ?? '-');
+
+            box.innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                    <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-center">
+                        <span class="block text-[10px] font-bold text-sky-700 uppercase">Catatan Murid</span>
+                        <span class="text-xl font-extrabold text-sky-950">${catatanScore}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-cyan-50 border border-cyan-200 text-center">
+                        <span class="block text-[10px] font-bold text-cyan-700 uppercase">UH TP 1</span>
+                        <span class="text-xl font-extrabold text-cyan-950">${uhScores[0]}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-center">
+                        <span class="block text-[10px] font-bold text-blue-700 uppercase">UH TP 2</span>
+                        <span class="text-xl font-extrabold text-blue-950">${uhScores[1]}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+                        <span class="block text-[10px] font-bold text-indigo-700 uppercase">UH TP 3</span>
+                        <span class="text-xl font-extrabold text-indigo-950">${uhScores[2]}</span>
+                    </div>
+                </div>
+                ${sessions.map(s => {
+                    const isOpen = Boolean(studentState.unlockedSessions[s.id]);
+                    if (!isOpen) {
+                        return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-400">Pertemuan ke-${s.pertemuan} — Terkunci oleh Guru</div>`;
+                    }
+                    const note = (studentState.notes[s.id] || '').trim();
+                    return `
+                        <div class="p-3 rounded-xl bg-sky-50/50 border border-sky-100 text-xs space-y-1">
+                            <p class="font-bold text-slate-800">Pertemuan ${s.pertemuan}: ${s.judul}</p>
+                            <p class="text-slate-600">${note || 'Belum ada catatan rangkuman.'}</p>
+                        </div>
+                    `;
+                }).join('')}
+            `;
+        }
+
+        function exportStudentRecordExcel() {
+            if (!studentState.profile || typeof XLSX === 'undefined') return;
+            const sem = studentState.activeSemester || 'S1';
+            const p = studentState.profile;
+            const uhKeys = sem === 'S1' ? ['S1_uh1', 'S1_uh2', 'S1_uh3'] : ['uh1', 'uh2', 'uh3'];
+
+            const rows = [{
+                'Semester': sem,
+                'Kelas': p.kelas,
+                'NISN': p.nisn,
+                'Nama Siswa': p.nama,
+                'Catatan Murid': calculateCatatanScore(sem),
+                'UH TP 1': studentState.examResults[uhKeys[0]]?.score ?? '',
+                'UH TP 2': studentState.examResults[uhKeys[1]]?.score ?? '',
+                'UH TP 3': studentState.examResults[uhKeys[2]]?.score ?? ''
+            }];
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_Siswa');
+            XLSX.writeFile(wb, `Rekap_Informatika_${sem}_${p.kelas}_${p.nama.replace(/\s+/g, '_')}.xlsx`);
+            showStudentToast('File Excel rekap nilai siswa berhasil diunduh!');
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === SIM_GURU_BRIDGE_KEY) {
+                pullAccessFromSimGuruBridge(true);
+                if (studentState.profile) {
+                    updateSemesterSelectorLabels();
+                    applySemesterLockVisibility();
+                    renderAllPortalViews();
+                    if (window.lucide) lucide.createIcons();
+                }
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const demoBtn = document.getElementById('btn-demo-student');
+            if (demoBtn) {
+                demoBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    fillDemoStudent();
+                });
+            }
+            loadStudentState();
+            if (studentState.profile) {
+                enterPortalApp();
+            } else if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>
